@@ -4,6 +4,8 @@
     "description": "Backend API for Widymotret Photography",
     "main": "src/index.ts",
     "scripts": {
+        "build": "tsc",
+        "start": "npx prisma migrate deploy && npx prisma generate && node dist/seed.js && node dist/index.js",
         "dev": "npx ts-node --transpile-only src/index.ts",
         "seed": "npx ts-node --transpile-only src/seed.ts",
         "prisma:generate": "npx prisma generate",

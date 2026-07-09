@@ -8,18 +8,19 @@ async function main() {
     console.log('🌱 Seeding database...');
 
     // Create default admin user
-    const hashedPassword = await bcrypt.hash('admin123', 10);
+    // Password: Widy@M0tr3t2026 (strong, memorable, with capital letters and numbers)
+    const hashedPassword = await bcrypt.hash('Widy@M0tr3t2026', 10);
 
     const admin = await prisma.admin.upsert({
-        where: { username: 'admin' },
+        where: { username: 'admin@widymotret.com' },
         update: {},
         create: {
-            username: 'admin',
+            username: 'admin@widymotret.com',
             password: hashedPassword,
         },
     });
 
-    console.log(`✅ Admin user created: ${admin.username} (password: admin123)`);
+    console.log(`✅ Admin user created: ${admin.username} (password: Widy@M0tr3t2026`);
 
     // Seed all packages from servicesData
     const packages = [
@@ -170,7 +171,7 @@ async function main() {
         { section: 'settings', field: 'whatsapp', value: '62895351115777' },
         { section: 'settings', field: 'instagram', value: '@widymotretstudio' },
 
-        // About Page
+        // About Page - Text Content
         { section: 'about_page', field: 'tagline', value: 'A passionate photographer with an eye for honest, powerful moments' },
         { section: 'about_page', field: 'story_heading', value: 'My story' },
         { section: 'about_page', field: 'story_paragraph1', value: 'My love for photography started with a borrowed camera and a sunset.' },
@@ -185,6 +186,32 @@ async function main() {
         { section: 'about_page', field: 'cta_heading', value: 'Made up your mind yet?' },
         { section: 'about_page', field: 'cta_subheading', value: "Let's talk about your visions and how I can bring them to life" },
         { section: 'about_page', field: 'cta_button', value: 'Contact me' },
+
+        // About Page - Image Fields
+        { section: 'about', field: 'hero_main', value: '/portrait/portrait (1).png' },
+        { section: 'about', field: 'hero_right_top', value: '/landscape/landscape (2).png' },
+        { section: 'about', field: 'hero_right_bottom', value: '/landscape/landscape (3).png' },
+        { section: 'about', field: 'story_img1', value: '/portrait/portrait (2).png' },
+        { section: 'about', field: 'story_img2', value: '/portrait/portrait (3).png' },
+        { section: 'about', field: 'btl_left1', value: '/landscape/landscape (1).png' },
+        { section: 'about', field: 'btl_left2', value: '/landscape/landscape (2).png' },
+        { section: 'about', field: 'btl_left3', value: '/landscape/landscape (3).png' },
+        { section: 'about', field: 'btl_center', value: '/portrait/portrait (2).png' },
+        { section: 'about', field: 'btl_right1', value: '/landscape/landscape (4).png' },
+        { section: 'about', field: 'btl_right2', value: '/portrait/portrait (3).png' },
+        { section: 'about', field: 'btl_right3', value: '/portrait/portrait (4).png' },
+        { section: 'about', field: 'team_photo', value: '/landscape/landscape (5).png' },
+
+        // Footer Content
+        { section: 'footer', field: 'studio_description', value: 'Mengabadikan momen abadi dan menciptakan kenangan indah yang bertahan selamanya.' },
+        { section: 'footer', field: 'copyright_text', value: '© 2026 Studio Photography. All rights reserved.' },
+        { section: 'footer', field: 'tagline', value: 'Made with ♥ for capturing love' },
+        { section: 'footer', field: 'email', value: 'widymotret@gmail.com' },
+        { section: 'footer', field: 'phone', value: '+62 895-3511-15777' },
+        { section: 'footer', field: 'address', value: 'Jl. Raya Pernasidi No.3, Cilongok, Banyumas – Jawa Tengah' },
+        { section: 'footer', field: 'facebook_url', value: 'https://www.facebook.com/dalban.speed.71/' },
+        { section: 'footer', field: 'instagram_url', value: 'https://www.instagram.com/widymotretstudio/' },
+        { section: 'footer', field: 'whatsapp_url', value: 'https://api.whatsapp.com/send/?phone=62895351115777%3F&type=phone_number&app_absent=0' },
     ];
 
     for (const item of defaultContent) {
@@ -196,6 +223,24 @@ async function main() {
     }
 
     console.log(`✅ ${defaultContent.length} content fields seeded`);
+
+    // Seed default portfolio categories
+    const portfolioCategories = [
+        { name: 'Portrait', slug: 'portrait', description: 'Potret pribadi dengan fokus pada detail wajah dan ekspresi', tagExample: 'Portrait #1', orderIndex: 1, isActive: true },
+        { name: 'Event', slug: 'event', description: 'Dokumentasi acara dan perayaan dengan suasana meriah', tagExample: 'Event #2', orderIndex: 2, isActive: true },
+        { name: 'Editorial', slug: 'editorial', description: 'Karya editorial dengan konsep kreatif dan tema khusus', tagExample: 'Editorial #3', orderIndex: 3, isActive: true },
+        { name: 'Retouching', slug: 'retouching', description: 'Karya dengan retouching professional dan editing tingkat lanjut', tagExample: 'Retouching #4', orderIndex: 4, isActive: true },
+    ];
+
+    for (const category of portfolioCategories) {
+        await prisma.portfolioCategory.upsert({
+            where: { slug: category.slug },
+            update: {},
+            create: category,
+        });
+    }
+
+    console.log(`✅ ${portfolioCategories.length} portfolio categories seeded`);
     console.log('🎉 Seeding complete!');
 }
 
