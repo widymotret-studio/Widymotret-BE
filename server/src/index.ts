@@ -40,6 +40,7 @@ const corsOptions = {
         if (!origin || allowedOrigins.includes(origin) || origin?.includes('.vercel.app')) {
             callback(null, true);
         } else {
+            // Return false instead of throwing an error to let CORS middleware handle it properly
             callback(null, false);
         }
     },
