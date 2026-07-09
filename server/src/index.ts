@@ -40,7 +40,8 @@ const corsOptions = {
         if (!origin || allowedOrigins.includes(origin) || origin?.includes('.vercel.app')) {
             callback(null, true);
         } else {
-            callback(new Error('Not allowed by CORS'));
+            // Return false instead of throwing an error to let CORS middleware handle it properly
+            callback(null, false);
         }
     },
     credentials: true,
@@ -255,3 +256,4 @@ startServer().catch((err) => {
 });
 
 console.log('═══════════════════════════════════');
+
