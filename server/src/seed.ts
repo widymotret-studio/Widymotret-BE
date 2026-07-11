@@ -7,8 +7,8 @@ dotenv.config();
 async function main() {
     console.log('🌱 Seeding database...');
 
-    // Create default admin user
-    // Password: Widy@M0tr3t2026 (strong, memorable, with capital letters and numbers)
+    // Buat admin default untuk akses awal dashboard.
+    // Password disimpan sebagai hash agar tidak tersimpan plaintext di database.
     const hashedPassword = await bcrypt.hash('Widy@M0tr3t2026', 10);
 
     const admin = await prisma.admin.upsert({
@@ -22,7 +22,7 @@ async function main() {
 
     console.log(`✅ Admin user created: ${admin.username} (password: Widy@M0tr3t2026`);
 
-    // Seed all packages from servicesData
+    // Seed data paket layanan awal agar halaman pricelist langsung terisi.
     const packages = [
         // Studio
         { name: 'Pas Foto Ijazah', category: 'studio', description: 'Pas foto profesional untuk keperluan ijazah dan dokumen resmi', price: 25000, features: ['Background merah, biru, atau putih', 'Ukuran 2x3, 3x4, atau 4x6', 'Softfile digital', 'Professional edit'], isPublished: true },
@@ -61,7 +61,7 @@ async function main() {
         { name: 'Photo & Video Bronze Plus', category: 'wedding', description: 'Paket kombinasi photo & video bronze plus with album premium', price: 6500000, features: ['2 Photographer', '1 Videographer', 'Unlimited File (Maks 8 Hours)', '350+ Professional Editing', '1 Storybook Album (11 Pages)', '1 Photobook Album (80 Photo)', '1 Minutes Cinematic Teaser', '3 Minutes Cinematic Clip', 'Free to Request Song', 'Free Flashdisk 32GB'], isPublished: true },
     ];
 
-    // Clear existing packages to avoid duplicate issues and ensure fresh sync
+    // Reset paket lama agar hasil seed konsisten saat dijalankan ulang.
     await prisma.package.deleteMany();
 
     for (const pkg of packages) {
@@ -75,7 +75,7 @@ async function main() {
 
     console.log(`✅ ${packages.length} packages created and categorized`);
 
-    // Seed some sample portfolios
+    // Seed contoh portfolio awal untuk kebutuhan tampilan galeri.
     const portfolios = [
         {
             title: 'Studio Portrait Session',
@@ -107,7 +107,7 @@ async function main() {
 
     console.log(`✅ ${portfolios.length} sample portfolios created`);
 
-    // Seed default content (website text content)
+    // Seed konten default website (pola CMS section-field-value).
     const defaultContent: { section: string; field: string; value: string }[] = [
         // Hero Section
         { section: 'hero', field: 'title', value: 'Setiap Momen Punya Cerita' },
@@ -224,7 +224,7 @@ async function main() {
 
     console.log(`✅ ${defaultContent.length} content fields seeded`);
 
-    // Seed default portfolio categories
+    // Seed kategori default agar tab portfolio frontend langsung siap dipakai.
     const portfolioCategories = [
         { name: 'Portrait', slug: 'portrait', description: 'Potret pribadi dengan fokus pada detail wajah dan ekspresi', tagExample: 'Portrait #1', orderIndex: 1, isActive: true },
         { name: 'Event', slug: 'event', description: 'Dokumentasi acara dan perayaan dengan suasana meriah', tagExample: 'Event #2', orderIndex: 2, isActive: true },

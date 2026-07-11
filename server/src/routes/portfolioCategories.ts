@@ -4,7 +4,13 @@ import { authMiddleware, AuthRequest } from '../middleware/auth';
 
 const router = Router();
 
-// GET /api/portfolio-categories - List all categories (public)
+// Route kategori portfolio.
+// Kategori ini menjadi sumber tab/filter di halaman portfolio frontend.
+// Alur end-to-end:
+// AdminHome (kategori portfolio) -> endpoint /api/portfolio-categories -> tabel portfolio_categories ->
+// Portfolio page (FE) membentuk tab/filter dinamis berdasarkan slug.
+
+// Ambil seluruh kategori aktif untuk ditampilkan ke publik.
 router.get('/', async (req: Request, res: Response) => {
     try {
         const categories = await prisma.portfolioCategory.findMany({
@@ -25,7 +31,7 @@ router.get('/', async (req: Request, res: Response) => {
     }
 });
 
-// GET /api/portfolio-categories/:id - Get single category (public)
+// Ambil 1 kategori berdasarkan ID.
 router.get('/:id', async (req: Request, res: Response) => {
     try {
         const id = Number(req.params.id);
@@ -54,7 +60,8 @@ router.get('/:id', async (req: Request, res: Response) => {
     }
 });
 
-// POST /api/portfolio-categories - Create category (protected)
+// Tambah kategori baru (hanya admin).
+// Slug wajib unik karena dipakai sebagai identifier di FE dan content field.
 router.post('/', authMiddleware as any, async (req: Request, res: Response) => {
     try {
         const { name, slug, description, tagExample, examplePhotoUrl, isActive, orderIndex } = req.body;
@@ -67,7 +74,7 @@ router.post('/', authMiddleware as any, async (req: Request, res: Response) => {
             return;
         }
 
-        // Check if slug already exists
+        // Cegah konflik slug agar mapping kategori tetap konsisten.
         const existing = await prisma.portfolioCategory.findUnique({
             where: { slug },
         });
@@ -106,7 +113,7 @@ router.post('/', authMiddleware as any, async (req: Request, res: Response) => {
     }
 });
 
-// PUT /api/portfolio-categories/:id - Update category (protected)
+// Update kategori (hanya admin).
 router.put('/:id', authMiddleware as any, async (req: Request, res: Response) => {
     try {
         const id = Number(req.params.id);
@@ -124,7 +131,7 @@ router.put('/:id', authMiddleware as any, async (req: Request, res: Response) =>
             return;
         }
 
-        // If slug is being changed, check for duplicates
+        // Jika slug diubah, validasi ulang agar tetap unik.
         if (slug && slug !== existing.slug) {
             const duplicate = await prisma.portfolioCategory.findUnique({
                 where: { slug },
@@ -166,7 +173,7 @@ router.put('/:id', authMiddleware as any, async (req: Request, res: Response) =>
     }
 });
 
-// DELETE /api/portfolio-categories/:id - Delete category (protected)
+// Hapus kategori (hanya admin).
 router.delete('/:id', authMiddleware as any, async (req: Request, res: Response) => {
     try {
         const id = Number(req.params.id);

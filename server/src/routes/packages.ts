@@ -4,7 +4,14 @@ import { authMiddleware, AuthRequest } from '../middleware/auth';
 
 const router = Router();
 
-// GET /api/packages - List all packages (public)
+// Route paket layanan.
+// Data dari route ini dipakai di halaman pricelist, detail layanan, dan dashboard admin.
+// Alur end-to-end:
+// AdminHome tab pricelist (create/update/delete) -> endpoint /api/packages -> tabel packages ->
+// Home/ServiceDetail/Navbar/Footer (FE) membaca data paket terbaru.
+
+// Ambil semua paket untuk kebutuhan katalog publik.
+// Urutan ASC dipakai agar urutan paket konsisten di frontend.
 router.get('/', async (req: Request, res: Response) => {
     try {
         const packages = await prisma.package.findMany({
@@ -24,7 +31,8 @@ router.get('/', async (req: Request, res: Response) => {
     }
 });
 
-// GET /api/packages/:id - Get single package (public)
+// Ambil detail satu paket berdasarkan ID.
+// Umumnya dipakai saat frontend butuh data item yang lebih spesifik.
 router.get('/:id', async (req: Request, res: Response) => {
     try {
         const id = Number(req.params.id);
@@ -53,7 +61,8 @@ router.get('/:id', async (req: Request, res: Response) => {
     }
 });
 
-// POST /api/packages - Create package (protected)
+// Buat paket baru (hanya admin).
+// Validasi field wajib mencegah data paket setengah jadi tersimpan ke DB.
 router.post('/', authMiddleware as any, async (req: Request, res: Response) => {
     try {
         const { name, description, price, category, images, features, isPublished, whatsappLinkType, customWhatsappUrl } = req.body;
@@ -94,7 +103,8 @@ router.post('/', authMiddleware as any, async (req: Request, res: Response) => {
     }
 });
 
-// PUT /api/packages/:id - Update package (protected)
+// Update paket existing (hanya admin).
+// Strategi partial update dipakai supaya admin bisa ubah beberapa field saja.
 router.put('/:id', authMiddleware as any, async (req: Request, res: Response) => {
     try {
         const id = Number(req.params.id);
@@ -141,7 +151,8 @@ router.put('/:id', authMiddleware as any, async (req: Request, res: Response) =>
     }
 });
 
-// DELETE /api/packages/:id - Delete package (protected)
+// Hapus paket (hanya admin).
+// Selalu cek keberadaan data dulu agar error response lebih informatif.
 router.delete('/:id', authMiddleware as any, async (req: Request, res: Response) => {
     try {
         const id = Number(req.params.id);

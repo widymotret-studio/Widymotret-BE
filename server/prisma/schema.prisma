@@ -7,6 +7,7 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// Menyimpan akun admin untuk akses endpoint/dashboard yang diproteksi.
 model Admin {
   id        Int      @id @default(autoincrement())
   username  String   @unique
@@ -17,6 +18,7 @@ model Admin {
   @@map("admins")
 }
 
+// Menyimpan data paket layanan yang ditampilkan di pricelist dan detail layanan.
 model Package {
   id                 Int      @id @default(autoincrement())
   name               String
@@ -34,6 +36,7 @@ model Package {
   @@map("packages")
 }
 
+// Menyimpan item portfolio per entri (model galeri sederhana/legacy).
 model Portfolio {
   id          Int      @id @default(autoincrement())
   title       String
@@ -46,6 +49,7 @@ model Portfolio {
   @@map("portfolios")
 }
 
+// Menyimpan metadata kategori portfolio untuk tab/filter di FE dan admin.
 model PortfolioCategory {
   id               Int      @id @default(autoincrement())
   name             String
@@ -61,6 +65,7 @@ model PortfolioCategory {
   @@map("portfolio_categories")
 }
 
+// Penyimpanan konten editable model key-value (section-field-value) lintas halaman FE.
 model Content {
   id        Int      @id @default(autoincrement())
   section   String

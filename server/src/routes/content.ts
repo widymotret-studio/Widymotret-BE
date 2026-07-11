@@ -4,6 +4,12 @@ import { authMiddleware } from '../middleware/auth';
 
 const router = Router();
 
+// Route content berfungsi sebagai CMS ringan.
+// Pola data: section + field + value, sehingga banyak bagian FE bisa diedit tanpa ubah kode.
+// Alur end-to-end:
+// AdminHome/EditableText/EditableImage (FE) -> contentApi -> endpoint content -> tabel contents ->
+// halaman publik (Home/About/Footer/dll) baca ulang lewat contentStore.
+
 const DEFAULT_CONTENT: Array<{ section: string; field: string; value: string }> = [
     { section: 'hero', field: 'title', value: 'Setiap Momen Punya Cerita' },
     { section: 'hero', field: 'subtitle', value: 'Kami mengabadikan momen melalui foto dan video dengan pendekatan yang sederhana, rapi, dan penuh perhatian pada detail.' },
@@ -118,6 +124,7 @@ const DEFAULT_CONTENT: Array<{ section: string; field: string; value: string }> 
 let isBootstrappingDefaults = false;
 
 const ensureDefaultContent = async () => {
+    // Auto-bootstrap default content agar website tetap punya konten awal saat DB kosong.
     if (isBootstrappingDefaults) return;
     isBootstrappingDefaults = true;
     try {
@@ -134,13 +141,14 @@ const ensureDefaultContent = async () => {
     }
 };
 
-// GET /api/content - Get all content (public)
+// Ambil seluruh konten editable.
+// Endpoint ini sering dipakai admin panel saat load awal dashboard.
 router.get('/', async (req: Request, res: Response) => {
     try {
         await ensureDefaultContent();
         const contents = await prisma.content.findMany();
 
-        // Convert to the format the frontend expects
+        // Format respons diseragamkan ke bentuk yang dipakai FE store.
         const data = contents.map((c: any) => ({
             id: String(c.id),
             section: c.section,
@@ -160,7 +168,7 @@ router.get('/', async (req: Request, res: Response) => {
     }
 });
 
-// GET /api/content/:section - Get content by section (public)
+// Ambil semua field dalam satu section tertentu (misal: hero, footer, about).
 router.get('/:section', async (req: Request, res: Response) => {
     try {
         await ensureDefaultContent();
@@ -188,7 +196,8 @@ router.get('/:section', async (req: Request, res: Response) => {
     }
 });
 
-// GET /api/content/:section/:field - Get single content field (public)
+// Ambil satu field spesifik.
+// Dipakai saat FE hanya butuh item tertentu, bukan satu section penuh.
 router.get('/:section/:field', async (req: Request, res: Response) => {
     try {
         await ensureDefaultContent();
@@ -222,7 +231,8 @@ router.get('/:section/:field', async (req: Request, res: Response) => {
     }
 });
 
-// PUT /api/content/:section/:field - Update or create content field (protected)
+// Simpan satu field konten (upsert).
+// Jika field belum ada maka create, jika sudah ada maka update.
 router.put('/:section/:field', authMiddleware as any, async (req: Request, res: Response) => {
     try {
         const { section, field } = req.params;
@@ -271,7 +281,8 @@ router.put('/:section/:field', authMiddleware as any, async (req: Request, res: 
     }
 });
 
-// POST /api/content/batch - Batch update multiple fields (protected)
+// Simpan banyak field sekaligus dalam satu request.
+// Cocok untuk form admin yang mengubah banyak input pada satu section.
 router.post('/batch', authMiddleware as any, async (req: Request, res: Response) => {
     try {
         const { updates } = req.body;
@@ -332,8 +343,8 @@ router.post('/batch', authMiddleware as any, async (req: Request, res: Response)
     }
 });
 
-// DELETE /api/content/:section/:field - Delete content (protected)
-// DELETE /api/content/:section/:field - Actually delete a content field (protected)
+// Hapus field konten tertentu.
+// Biasanya dipakai saat admin ingin mengosongkan item dinamis tertentu.
 router.delete('/:section/:field', authMiddleware as any, async (req: Request, res: Response) => {
     try {
         const { section, field } = req.params;

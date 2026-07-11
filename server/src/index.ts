@@ -4,6 +4,9 @@ import dotenv from 'dotenv';
 import path from 'path';
 import fs from 'fs';
 
+// Titik masuk backend.
+// File ini mengatur urutan alur request: middleware -> route API -> handler error.
+
 // Load environment variables
 dotenv.config();
 
@@ -26,7 +29,8 @@ console.log('   HOST:', HOST);
 
 console.log('🔄 [3/4] Setting up CORS middleware...');
 
-// Middleware - Custom CORS with function to handle dynamic Vercel previews
+// CORS dipakai untuk membatasi domain frontend yang boleh akses API.
+// Domain preview Vercel tetap diizinkan agar testing branch tidak terblokir.
 const allowedOrigins = [
     'http://localhost:3000',
     'http://localhost:5173',
@@ -40,7 +44,8 @@ const corsOptions = {
         if (!origin || allowedOrigins.includes(origin) || origin?.includes('.vercel.app')) {
             callback(null, true);
         } else {
-            callback(new Error('Not allowed by CORS'));
+            // Return false instead of throwing an error to let CORS middleware handle it properly
+            callback(null, false);
         }
     },
     credentials: true,
@@ -52,12 +57,12 @@ app.use(cors(corsOptions));
 app.use(express.json());
 app.options('*', cors(corsOptions));
 
-// Get consistent directory - use process.env or server root
+// Lokasi penyimpanan upload dibuat konsisten antara local dan environment deploy.
 const uploadDir = process.env.RAILWAY_VOLUME_MOUNT_PATH || 
                   process.env.UPLOAD_DIR || 
                   path.resolve(process.cwd(), 'server', 'uploads');
 
-// Ensure uploads directory exists
+// Folder upload harus ada sebelum static file route dijalankan.
 if (!fs.existsSync(uploadDir)) {
     fs.mkdirSync(uploadDir, { recursive: true });
 }
@@ -67,7 +72,7 @@ app.use('/uploads', express.static(uploadDir));
 
 console.log('🔄 [4/4] Registering endpoints...');
 
-// Health check - must be before general request logging
+// Endpoint health check untuk monitoring server (digunakan saat cek status deploy).
 app.get('/', (req, res) => {
     console.log('📍 GET / called');
     process.stderr.write('📍 GET / called\n');
@@ -84,7 +89,7 @@ app.get('/api/health', (req, res) => {
     res.end();
 });
 
-// Import and register route handlers
+// Semua modul route dipisah per domain fitur agar mudah maintenance.
 console.log('🔄 [4a/4] Importing route modules...');
 try {
     const authRoutes = require('./routes/auth').default;
@@ -96,13 +101,20 @@ try {
     
     console.log('✅ Route modules imported');
     
-    // Register routes
+    // Mount route per domain bisnis.
+    // Struktur ini memudahkan frontend karena path API konsisten dan jelas.
     console.log('🔄 [4b/4] Mounting route handlers...');
+    // Auth: login admin + verifikasi sesi.
     app.use('/api/auth', authRoutes);
+    // Content: CMS sederhana (section-field-value) untuk teks/gambar dinamis.
     app.use('/api/content', contentRoutes);
+    // Packages: sumber data pricelist dan halaman detail layanan.
     app.use('/api/packages', packageRoutes);
+    // Portfolios: CRUD item galeri (opsi struktur portfolio item terpisah).
     app.use('/api/portfolios', portfolioRoutes);
+    // Portfolio categories: metadata tab/filter portfolio di frontend.
     app.use('/api/portfolio-categories', portfolioCategoryRoutes);
+    // Upload: endpoint upload media untuk kebutuhan admin panel.
     app.use('/api/upload', uploadRoutes);
     
     console.log('✅ Route handlers mounted:');
@@ -122,20 +134,20 @@ try {
     // Don't exit, continue with just health check
 }
 
-// Log ALL incoming requests (after route handlers so route logs appear first)
+// Log request dipakai untuk trace debugging endpoint yang dipanggil frontend.
 app.use((req, res, next) => {
     console.log(`📨 ${req.method} ${req.path}`);
     process.stderr.write(`📨 ${req.method} ${req.path}\n`);
     next();
 });
 
-// 404 handler
+// Handler request yang tidak punya route.
 app.use((req, res) => {
     console.log(`❌ 404: ${req.method} ${req.path}`);
     res.status(404).json({ status: 'error', message: 'Not found' });
 });
 
-// Error handling
+// Error handler global agar response error tetap konsisten.
 app.use((err: any, req: any, res: any, next: any) => {
     console.error('🚨 Error:', err?.message);
     res.status(500).json({ status: 'error', message: err?.message });
@@ -143,17 +155,17 @@ app.use((err: any, req: any, res: any, next: any) => {
 
 console.log('🔄 [5/6] Starting server initialization...');
 
-// Async initialization function with Prisma connection check
+// Inisialisasi startup: cek koneksi database sebelum server mulai menerima trafik.
 async function startServer() {
     console.log('⏳ Waiting for Prisma database connection...');
     
-    // Set a timeout for Prisma connection (30 seconds)
+    // Timeout mencegah proses startup menggantung terlalu lama saat DB bermasalah.
     const prismaTimeout = new Promise((_, reject) => 
         setTimeout(() => reject(new Error('Prisma connection timeout after 30 seconds')), 30000)
     );
     
     try {
-        // Race between actual connection and timeout
+        // Gunakan Promise.race supaya startup lebih aman terhadap latency koneksi.
         await Promise.race([
             prisma.$connect(),
             prismaTimeout
@@ -162,14 +174,14 @@ async function startServer() {
     } catch (error: any) {
         console.error('❌ Failed to connect to database:', error?.message);
         console.error('   DATABASE_URL:', process.env.DATABASE_URL ? '***SET***' : 'NOT SET');
-        // Don't exit, still try to start server so we can see logs
+        // Server tetap dinyalakan agar endpoint health dan log tetap bisa dipantau.
         console.log('⚠️  Continuing without database for now...');
     }
 
     console.log('🔄 [6/6] Starting Express server...');
     console.log('   Calling app.listen on', HOST + ':' + PORT);
 
-    // Start server
+    // Mulai bind HTTP server ke host:port target.
     const server = app.listen(PORT, HOST, () => {
         const msg = `✅ Server running on http://${HOST}:${PORT}`;
         console.log('═══════════════════════════════════');
@@ -182,7 +194,7 @@ async function startServer() {
         process.stderr.write('═══════════════════════════════════\n');
     });
 
-    // Global error handlers
+    // Menangkap error async yang lolos dari try/catch agar tidak silent fail.
     process.on('unhandledRejection', (reason) => {
         console.error('❌ Unhandled Rejection:', reason);
         process.stderr.write('❌ Unhandled Rejection: ' + String(reason) + '\n');
@@ -194,7 +206,7 @@ async function startServer() {
         process.exit(1);
     });
 
-    // Graceful shutdown
+    // Shutdown graceful agar koneksi DB dan socket ditutup rapi.
     process.on('SIGTERM', async () => {
         console.log('🛑 SIGTERM received, shutting down gracefully...');
         process.stderr.write('🛑 SIGTERM received, shutting down gracefully...\n');
@@ -225,7 +237,7 @@ async function startServer() {
         });
     });
 
-    // Server event handlers
+    // Event error level server untuk membantu observability.
     server.on('error', (err: any) => {
         console.error('🚨 Server error:', err);
         process.stderr.write('🚨 Server error: ' + (err?.message || String(err)) + '\n');
@@ -238,7 +250,7 @@ async function startServer() {
 
     console.log('✅ All event handlers ready');
     
-    // Keepalive interval untuk memastikan process tetap running
+    // Keepalive log: indikator periodik bahwa proses masih aktif.
     setInterval(() => {
         // Optionally log periodically
         const timestamp = new Date().toISOString();

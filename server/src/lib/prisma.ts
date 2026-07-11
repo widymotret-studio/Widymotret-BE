@@ -1,6 +1,9 @@
 import { PrismaClient } from '@prisma/client';
 import * as dotenv from 'dotenv';
 
+// Satu instance Prisma dipakai bersama oleh semua route.
+// Tujuannya: koneksi DB terkontrol dan tidak membuat client berulang kali.
+
 dotenv.config();
 
 console.log('🔄 [prisma.ts] Creating PrismaClient instance...');
@@ -16,7 +19,7 @@ const prisma = new PrismaClient({
 
 console.log('🔄 [prisma.ts] PrismaClient instance created, attempting connection...');
 
-// Handle connection - with explicit logging
+// Tes koneksi awal supaya error DATABASE_URL bisa terlihat dari startup log.
 (async () => {
     try {
         console.log('⏳ [prisma.ts] Calling prisma.$connect()...');
@@ -32,7 +35,7 @@ console.log('🔄 [prisma.ts] PrismaClient instance created, attempting connecti
     }
 })();
 
-// Handle graceful shutdown
+// Pastikan koneksi DB ditutup saat proses dihentikan.
 process.on('SIGTERM', async () => {
     console.log('🛑 [prisma.ts] SIGTERM received, closing database connection...');
     try {

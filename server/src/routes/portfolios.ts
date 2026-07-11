@@ -4,7 +4,14 @@ import { authMiddleware, AuthRequest } from '../middleware/auth';
 
 const router = Router();
 
-// GET /api/portfolios - List all portfolios (public, optional category filter)
+// Route item portfolio.
+// Data ini dipakai untuk menampilkan karya per kategori di halaman publik.
+// Alur end-to-end:
+// Admin (kelola portfolio) -> endpoint /api/portfolios -> tabel portfolios ->
+// FE portfolio page fetch + render per kategori.
+
+// Ambil daftar portfolio.
+// Query ?category=... dipakai FE untuk filter tab kategori.
 router.get('/', async (req: Request, res: Response) => {
     try {
         const category = req.query.category as string | undefined;
@@ -29,7 +36,7 @@ router.get('/', async (req: Request, res: Response) => {
     }
 });
 
-// GET /api/portfolios/:id - Get single portfolio (public)
+// Ambil detail 1 item portfolio.
 router.get('/:id', async (req: Request, res: Response) => {
     try {
         const id = Number(req.params.id);
@@ -58,7 +65,7 @@ router.get('/:id', async (req: Request, res: Response) => {
     }
 });
 
-// POST /api/portfolios - Create portfolio (protected)
+// Tambah item portfolio baru (hanya admin).
 router.post('/', authMiddleware as any, async (req: Request, res: Response) => {
     try {
         const { title, description, imageUrl, category } = req.body;
@@ -94,7 +101,7 @@ router.post('/', authMiddleware as any, async (req: Request, res: Response) => {
     }
 });
 
-// PUT /api/portfolios/:id - Update portfolio (protected)
+// Edit item portfolio berdasarkan ID (hanya admin).
 router.put('/:id', authMiddleware as any, async (req: Request, res: Response) => {
     try {
         const id = Number(req.params.id);
@@ -136,7 +143,7 @@ router.put('/:id', authMiddleware as any, async (req: Request, res: Response) =>
     }
 });
 
-// DELETE /api/portfolios/:id - Delete portfolio (protected)
+// Hapus item portfolio (hanya admin).
 router.delete('/:id', authMiddleware as any, async (req: Request, res: Response) => {
     try {
         const id = Number(req.params.id);

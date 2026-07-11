@@ -3,6 +3,8 @@ import prisma from './lib/prisma';
 async function main() {
     console.log('🌱 Seeding footer content...');
 
+    // Script khusus untuk update konten footer tanpa menjalankan seed penuh.
+    // Cocok dipakai saat hanya butuh sinkronisasi teks/link footer.
     const footerContent = [
         { section: 'footer', field: 'studio_description', value: 'Mengabadikan momen abadi dan menciptakan kenangan indah yang bertahan selamanya.' },
         { section: 'footer', field: 'copyright_text', value: '© 2026 Studio Photography. All rights reserved.' },
@@ -16,6 +18,7 @@ async function main() {
     ];
 
     for (const item of footerContent) {
+        // Upsert menjaga data lama tetap ter-update tanpa membuat duplikat row.
         const result = await prisma.content.upsert({
             where: { section_field: { section: item.section, field: item.field } },
             update: { value: item.value },

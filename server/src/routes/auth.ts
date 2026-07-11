@@ -6,6 +6,12 @@ import { authMiddleware, AuthRequest } from '../middleware/auth';
 
 const router = Router();
 
+// Route autentikasi admin.
+// Dipakai admin panel untuk login, menyimpan sesi JWT, dan cek identitas admin aktif.
+// Alur end-to-end:
+// AdminLogin (FE) -> POST /api/auth/login -> token JWT disimpan di authStore ->
+// token dipakai AdminGuard + request protected endpoint.
+
 type AdminLoginRow = {
     id: number;
     password: string;
@@ -13,6 +19,7 @@ type AdminLoginRow = {
 };
 
 async function findAdminForLogin(loginId: string): Promise<AdminLoginRow | null> {
+    // Kompatibilitas: coba login lewat username dulu.
     try {
         const byUsername = await prisma.$queryRaw<AdminLoginRow[]>`
             SELECT id, password, username
@@ -26,9 +33,10 @@ async function findAdminForLogin(loginId: string): Promise<AdminLoginRow | null>
     } catch (err: any) {
         const msg = String(err?.message || err);
         console.error('⚠️ [auth] Username lookup failed:', msg);
-        // Fall through to email lookup for legacy/alternate schemas
+        // Jika skema lama/alternatif gagal di username, lanjut cek via email.
     }
 
+    // Fallback: cari berdasarkan email agar form login fleksibel.
     try {
         const byEmail = await prisma.$queryRaw<Array<{ id: number; password: string; email: string }>>`
             SELECT id, password, email
@@ -51,7 +59,11 @@ async function findAdminForLogin(loginId: string): Promise<AdminLoginRow | null>
     return null;
 }
 
-// POST /api/auth/login
+// Login admin:
+// 1) validasi input,
+// 2) cek user di DB,
+// 3) verifikasi password hash,
+// 4) kirim JWT untuk akses endpoint protected.
 router.post('/login', async (req: Request, res: Response) => {
     console.log('🔵 [auth] POST /login handler called');
     console.log('   Body:', JSON.stringify(req.body).substring(0, 100));
@@ -83,7 +95,7 @@ router.post('/login', async (req: Request, res: Response) => {
             return;
         }
 
-        // Compare password
+        // bcrypt.compare memastikan password plaintext cocok dengan hash di database.
         const isPasswordValid = await bcrypt.compare(password, admin.password);
 
         if (!isPasswordValid) {
@@ -94,7 +106,7 @@ router.post('/login', async (req: Request, res: Response) => {
             return;
         }
 
-        // Generate JWT token
+        // Token berlaku 24 jam dan dipakai frontend sebagai Bearer token.
         const secret = process.env.JWT_SECRET || 'fallback-secret';
         const token = jwt.sign({ adminId: admin.id }, secret, { expiresIn: '24h' });
 
@@ -118,7 +130,8 @@ router.post('/login', async (req: Request, res: Response) => {
     }
 });
 
-// GET /api/auth/me (protected)
+// Endpoint profil admin aktif berdasarkan token.
+// FE memanggil ini untuk validasi sesi saat buka halaman admin.
 router.get('/me', authMiddleware as any, async (req: Request, res: Response) => {
     try {
         const adminId = (req as AuthRequest).adminId;
